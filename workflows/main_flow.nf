@@ -42,7 +42,9 @@ workflow MAIN_FLOW {
         modifications_tables_ch = methylation_tracks.tables
         statistics_ch = compute_statistics(bed_file)
 
-        publish_input = bed_file.join(bed_gz_ch.map { reference_name, sample_id, bed_gz, bed_gz_tbi -> tuple(reference_name, bed_gz, bed_gz_tbi) })
+        // all of these are keyed on unit_id (see modkit_pileup), so one sample's outputs can
+        // only ever join with its own -- even when every sample shares one reference FASTA
+        publish_input = bed_file.join(bed_gz_ch.map { unit_id, sample_id, bed_gz, bed_gz_tbi -> tuple(unit_id, bed_gz, bed_gz_tbi) })
                                 .join(bigwigs_modkit_ch)
                                 .join(bigwigs_custom_ch)
                                 .join(modifications_tables_ch)

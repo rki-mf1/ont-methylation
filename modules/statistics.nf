@@ -3,10 +3,10 @@ process compute_statistics {
     // run an inhouse script that computes which bases are methylated: modified bases / total bases 
     
     input:
-    tuple val(reference_name), val(sample_id), path(reference), path(bed_file)
+    tuple val(unit_id), val(sample_id), val(reference_name), path(reference), path(bed_file)
 
     output:
-    tuple val(reference_name), path("methylation_statistics")
+    tuple val(unit_id), path("methylation_statistics")
 
     script:
     """

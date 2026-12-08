@@ -1,12 +1,20 @@
 process modkit_pileup {
     label 'modkit'
     // execute the modkit pileup command
-    
+
     input:
     tuple val(sample_id), path(mapped_bam), path(mapped_bam_bai), path(reference)
 
+    // every downstream channel is keyed on unit_id = one published result unit. That is the
+    // sample in a normal run, and the (sample, bin) pair under --meta. It must NOT be the
+    // reference's file name: several isolates are routinely mapped to one shared reference
+    // (the whole point of --flow dmr), and keying on the reference would give them all the
+    // same key, so the join()s in main_flow would pair one sample's bed with another
+    // sample's bigwigs, or drop samples outright. reference_name is kept alongside purely
+    // to name the per-bin publish folder under --meta.
     output:
-    tuple val(reference.baseName), val(sample_id), path(reference), path("modkit_pileup_output.bed")
+    tuple val("${sample_id}__${reference.baseName}"), val(sample_id), val(reference.baseName),
+          path(reference), path("modkit_pileup_output.bed")
 
     script:
     filter_threshold = params.automatic_threshold_modkit ? '' : "--filter-threshold ${params.filter_threshold_modkit}"
@@ -25,10 +33,10 @@ process compress_index_modkit_bed {
     // by the annotation flow too (pandas reads .bed.gz transparently, no code changes needed there)
 
     input:
-    tuple val(reference_name), val(sample_id), path(reference), path(bed_file)
+    tuple val(unit_id), val(sample_id), val(reference_name), path(reference), path(bed_file)
 
     output:
-    tuple val(reference_name), val(sample_id), path("${bed_file}.gz"), path("${bed_file}.gz.tbi")
+    tuple val(unit_id), val(sample_id), path("${bed_file}.gz"), path("${bed_file}.gz.tbi")
 
     script:
     """
@@ -52,7 +60,7 @@ process modkit_pileup_bigwigs {
     tuple val(sample_id), path(mapped_bam), path(mapped_bam_bai), path(reference)
 
     output:
-    tuple val(reference.baseName), path("bigwigs_modkit")
+    tuple val("${sample_id}__${reference.baseName}"), path("bigwigs_modkit")
 
     script:
     """
@@ -76,11 +84,11 @@ process compute_methylation_tracks {
     // and a signed bedGraph per modification (+ strand positive, - strand negative) ready for bigWig conversion.
 
     input:
-    tuple val(reference_name), val(sample_id), path(reference), path(bed_file)
+    tuple val(unit_id), val(sample_id), val(reference_name), path(reference), path(bed_file)
 
     output:
-    tuple val(reference_name), path("modification_tracks"), path("chrom.sizes"), emit: tracks
-    tuple val(reference_name), path("modifications_tables"), emit: tables
+    tuple val(unit_id), path("modification_tracks"), path("chrom.sizes"), emit: tracks
+    tuple val(unit_id), path("modifications_tables"), emit: tables
 
     script:
     """
@@ -101,10 +109,10 @@ process methylation_tracks_to_bigwig {
     // convert our own signed bedGraph tracks (compute_methylation_tracks_igv.py's calculation) into bigWig files for IGV
 
     input:
-    tuple val(reference_name), path(modification_tracks), path(chrom_sizes)
+    tuple val(unit_id), path(modification_tracks), path(chrom_sizes)
 
     output:
-    tuple val(reference_name), path("bigwigs_custom")
+    tuple val(unit_id), path("bigwigs_custom")
 
     script:
     """
@@ -128,10 +136,10 @@ process modkit_find_motifs {
     //errorStrategy 'ignore'
 
     input:
-    tuple val(reference_name), val(sample_id), path(reference), path(bed_file)
+    tuple val(unit_id), val(sample_id), val(reference_name), path(reference), path(bed_file)
 
     output:
-    tuple val(reference_name), path("modkit_motifs.tsv")
+    tuple val(unit_id), path("modkit_motifs.tsv")
 
     script:
     """
@@ -149,7 +157,7 @@ process publish_results_meta {
     publishDir { "${params.outdir}/${sample_id}/bins/${reference_name}" }, mode: 'copy'
 
     input:
-    tuple val(reference_name), val(sample_id), path(reference),
+    tuple val(unit_id), val(sample_id), val(reference_name), path(reference),
           path(bed_file), path(bed_gz), path(bed_gz_tbi), path(bigwigs_modkit), path(bigwigs_custom), path(modifications_tables), path(statistics)
 
     output:
@@ -165,7 +173,7 @@ process publish_results_motifs_meta {
     publishDir { "${params.outdir}/${sample_id}/bins/${reference_name}" }, mode: 'copy'
 
     input:
-    tuple val(reference_name), val(sample_id), path(reference), 
+    tuple val(unit_id), val(sample_id), val(reference_name), path(reference),
           path(bed_file), path(motifs)
 
     output:
@@ -181,7 +189,7 @@ process publish_results {
     publishDir { "${params.outdir}/${sample_id}" }, mode: 'copy'
 
     input:
-    tuple val(reference_name), val(sample_id), path(reference),
+    tuple val(unit_id), val(sample_id), val(reference_name), path(reference),
           path(bed_file), path(bed_gz), path(bed_gz_tbi), path(bigwigs_modkit), path(bigwigs_custom), path(modifications_tables), path(statistics)
 
     output:
@@ -197,7 +205,7 @@ process publish_results_motifs {
     publishDir { "${params.outdir}/${sample_id}" }, mode: 'copy'
 
     input:
-    tuple val(reference_name), val(sample_id), path(reference), 
+    tuple val(unit_id), val(sample_id), val(reference_name), path(reference),
           path(bed_file), path(motifs)
 
     output:

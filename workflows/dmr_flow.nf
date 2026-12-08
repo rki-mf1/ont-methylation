@@ -46,7 +46,7 @@ workflow DMR_FLOW {
             mapped_bams = minimap2(fastq_ref_pairs)
             pileup_ch = modkit_pileup(mapped_bams)
             bed_gz_ch = compress_index_modkit_bed(pileup_ch)
-                .map { reference_name, sample_id, bed_gz, bed_gz_tbi -> tuple(sample_id, bed_gz, bed_gz_tbi) }
+                .map { unit_id, sample_id, bed_gz, bed_gz_tbi -> tuple(sample_id, bed_gz, bed_gz_tbi) }
             qc_bam_ch = mapped_bams.map { sample_id, bam, bai, reference -> tuple(sample_id, bam, bai) }
         } else {
             bed_with_tbi_ch = sample_input_ch.map { sample_id, bed_gz ->
