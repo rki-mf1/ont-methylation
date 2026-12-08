@@ -45,7 +45,6 @@ workflow ANNOTATION_FLOW {
             .join(motif_peaks_ch, by: 0)
 
 
-        combine_input_ch.view()
         combine_peaks(combine_input_ch)
 
         circular_meth_ch = methylation_density.out
@@ -105,5 +104,5 @@ workflow ANNOTATION_FLOW {
     emit:
         density  = methylation_density.out
         combined = combine_peaks.out
-        circular = circular_plot.out
+        circular = circular_plot.out.png
 }

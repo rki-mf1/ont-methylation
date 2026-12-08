@@ -105,7 +105,8 @@ process circular_plot {
 
     output:
     tuple val(sample_id), val(modification),
-          path("circular_density_genes_${sample_id}_${modification}.png")
+          path("circular_density_genes_${sample_id}_${modification}.png"), emit: png
+    path("circular_density_genes_${sample_id}_${modification}.svg"), emit: svg
 
     script:
     """
@@ -120,6 +121,7 @@ process circular_plot {
     stub:
     """
     touch circular_density_genes_${sample_id}_${modification}.png
+    touch circular_density_genes_${sample_id}_${modification}.svg
     """
 }
 

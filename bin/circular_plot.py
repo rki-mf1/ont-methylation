@@ -4,6 +4,7 @@ circular_plot.py
 Generate circular methylation density + gene peak plot.
 """
 import argparse
+import os
 import pandas as pd
 from pycirclize import Circos
 import numpy as np
@@ -16,7 +17,7 @@ def parse_args():
     p.add_argument("--modification", required=True, help="Modification label e.g. 6mA")
     p.add_argument("--species",      required=True, help="Sample/species label")
     p.add_argument("--top_n",        type=int, default=30)
-    p.add_argument("--output",       required=True, help="Output PNG filename")
+    p.add_argument("--output",       required=True, help="Output PNG filename (an SVG with the same name is written next to it)")
     return p.parse_args()
 
 
@@ -82,6 +83,13 @@ def main():
     fig = circos.plotfig(figsize=(6, 6))
     fig.savefig(args.output, dpi=300, bbox_inches="tight")
     print(f"Saved: {args.output}")
+    # SVG: keep text and lines as vectors, embed the dense density fills as a 300 dpi image (else ~90 MB)
+    for ax in fig.axes:
+        for coll in ax.collections:
+            coll.set_rasterized(True)
+    svg_out = os.path.splitext(args.output)[0] + ".svg"
+    fig.savefig(svg_out, dpi=300, bbox_inches="tight")
+    print(f"Saved: {svg_out}")
 
 
 if __name__ == "__main__":
