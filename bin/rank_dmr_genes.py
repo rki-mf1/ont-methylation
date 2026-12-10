@@ -23,7 +23,7 @@ def main():
     dfs = [pd.read_csv(path, sep="\t", dtype={"gene_start": "Int64", "gene_end": "Int64"}) for path in args.annotated]
     combined = pd.concat(dfs, ignore_index=True)
 
-    genic = combined[combined["region_type"] == "genic"].copy()
+    genic = combined[combined["region_type"].str.startswith("genic")].copy()
     genic["site_id"] = genic["chrom"].astype(str) + ":" + genic["start"].astype(str)
 
     if genic.empty:

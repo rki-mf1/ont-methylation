@@ -211,7 +211,8 @@ process annotate_dmr {
         --fasta ${reference} \
         --output annotated_${sample_a}_${sample_b}_${modification}_${coverage_mode}.tsv \
         --meme dmr_${sample_a}_${sample_b}_${modification}_${coverage_mode}_meme.fasta \
-        --window 25
+        --window 25 \
+        --promoter-window ${params.promoter_window}
     n_lines=\$(wc -l < annotated_${sample_a}_${sample_b}_${modification}_${coverage_mode}.tsv)
     if [ "\$n_lines" -gt 1 ]; then
         cp annotated_${sample_a}_${sample_b}_${modification}_${coverage_mode}.tsv ${sample_a}_vs_${sample_b}_${modification}_${coverage_mode}.tsv
@@ -352,6 +353,10 @@ process dmr_qc_check {
 
     script:
     def prefix = "${sample_a}_vs_${sample_b}_${modification}_${coverage_mode}"
+    // dmr_qc_max_error_diff = false switches the error-DIFFERENCE rule off entirely and
+    // leaves the absolute rule (dmr_qc_max_error) as the only error-based check
+    def error_diff_flag = params.dmr_qc_max_error_diff ?
+        "--max-error-diff ${params.dmr_qc_max_error_diff}" : "--no-error-diff-check"
     """
     dmr_hotspot_check.py \
         --dmr ${sites_tsv} \
@@ -366,7 +371,7 @@ process dmr_qc_check {
         --variant-window ${params.dmr_qc_variant_window} \
         --variant-frac ${params.dmr_qc_variant_frac} \
         --max-error ${params.dmr_qc_max_error} \
-        --max-error-diff ${params.dmr_qc_max_error_diff}
+        ${error_diff_flag}
     if [ \$(wc -l < qc.tsv) -gt 1 ]; then cp qc.tsv ${prefix}_qc.tsv; fi
     if [ \$(wc -l < dmr.tsv) -gt 1 ]; then cp dmr.tsv ${prefix}_dmr.tsv; fi
     """

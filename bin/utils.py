@@ -107,3 +107,22 @@ def read_modkit(modkit_output, percent_modified_threshold, modification, min_cov
 def select_contigs(reference_genome, chromosome_only=False):
     ordered = sorted(reference_genome, key=lambda k: len(reference_genome[k]), reverse=True)
     return ordered[:1] if chromosome_only else ordered
+
+
+def get_promoter_region(start, end, strand, window, genome_length):
+    """
+    Promoter window for one gene: `window` bp upstream of its start.
+
+    start/end are 1-based inclusive GFF3 coordinates; the returned pair is meant to
+    be tested against 0-based positions as `prom_start <= pos < prom_end`, which is
+    how promoter_analysis.py has always used it. That convention makes the window
+    include the gene's own first base, so it is one base wider upstream-to-downstream
+    than a strict "upstream only" definition -- kept as-is deliberately so that
+    annotate_dmr.py and promoter_analysis.py agree site for site.
+
+    Shared by promoter_analysis.py (the promoter_*.csv tables) and annotate_dmr.py
+    (the promoter columns on the DMR tables) so the two cannot drift apart.
+    """
+    if strand == "+":
+        return max(0, start - window), start
+    return end, min(genome_length, end + window)

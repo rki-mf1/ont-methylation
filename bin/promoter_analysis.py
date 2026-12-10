@@ -7,7 +7,7 @@ from Bio import SeqIO
 from Bio.Seq import Seq
 from Bio.SeqUtils import nt_search
 import os
-from utils import parse_gff3_gene_names, read_modkit, select_contigs
+from utils import parse_gff3_gene_names, read_modkit, select_contigs, get_promoter_region
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Promoter methylation analysis")
@@ -48,12 +48,6 @@ def find_motif_positions(motif, genome_seq):
     if rc.upper() != motif.upper():
         positions += nt_search(seq, rc)[1:]
     return np.array(sorted(set(positions)))
-
-def get_promoter_region(start, end, strand, window, genome_length):
-    if strand == "+":
-        return max(0, start - window), start
-    else:
-        return end, min(genome_length, end + window)
 
 def is_motif_methylated(motif_start, motif_len, methylated_set):
     return any(p in methylated_set for p in range(motif_start, motif_start + motif_len))

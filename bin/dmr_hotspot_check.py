@@ -30,7 +30,19 @@ def parse_args():
     p.add_argument("--min-depth", type=int, default=10)
     p.add_argument("--variant-frac", type=float, default=0.3)
     p.add_argument("--max-error", type=float, default=0.15)
-    p.add_argument("--max-error-diff", type=float, default=0.05)
+    p.add_argument("--max-error-diff", type=float, default=0.05,
+                   help="flag a site when the two samples' local error rates differ by more "
+                        "than this. Off by default at pipeline level -- see "
+                        "--no-error-diff-check.")
+    p.add_argument("--no-error-diff-check", action="store_true",
+                   help="disable the error-DIFFERENCE rule and keep only the absolute one. "
+                        "The difference rule asks 'is one sample noisier here than the other', "
+                        "but local error rate is largely a per-library property (whole-genome "
+                        "means can differ 2-fold between libraries), so every site inherits "
+                        "that offset and which sites cross the threshold is mostly scatter. "
+                        "Measured on an isogenic WT/dam-dcm/WGA set it removed ~700 sites of "
+                        "which 96-100%% were canonical Dam/Dcm/EcoKI motif sites, while "
+                        "flagging known false positives at exactly its background rate.")
     return p.parse_args()
 
 
@@ -131,7 +143,8 @@ def main():
         if variant:
             reasons.append("variant")
         ea, eb = m["a"][0], m["b"][0]
-        if (ea == ea and eb == eb) and (max(ea, eb) > args.max_error or abs(ea - eb) > args.max_error_diff):
+        diff_fires = (not args.no_error_diff_check) and abs(ea - eb) > args.max_error_diff
+        if (ea == ea and eb == eb) and (max(ea, eb) > args.max_error or diff_fires):
             reasons.append("error_hotspot")
         qc[(chrom, pos, strand)] = {
             "local_error_a": f"{ea:.3f}", "local_error_b": f"{eb:.3f}",
