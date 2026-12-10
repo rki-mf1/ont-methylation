@@ -304,34 +304,34 @@ process discover_motifs {
     // CTGGCTGC instead of the real CCWGG, missing the base that makes it recognizable).
     // detect_motifs.py only ever searches windows anchored at the known center -- see its
     // own module docstring for the full algorithm. Pure stdlib, no MEME Suite dependency.
-    publishDir { "${params.outdir}/dmr_analysis/motifs" }, mode: 'copy', pattern: "${sample_a}_vs_${sample_b}_${modification}_motifs.tsv"
+    publishDir { "${params.outdir}/dmr_analysis/motifs/${coverage_mode}" }, mode: 'copy', pattern: "${sample_a}_vs_${sample_b}_${modification}_${coverage_mode}_motifs.tsv"
 
     input:
-    tuple val(sample_a), val(sample_b), val(modification), path(meme_fasta)
+    tuple val(sample_a), val(sample_b), val(modification), val(coverage_mode), path(meme_fasta)
 
     output:
-    path("${sample_a}_vs_${sample_b}_${modification}_motifs.tsv"), optional: true
+    path("${sample_a}_vs_${sample_b}_${modification}_${coverage_mode}_motifs.tsv"), optional: true
 
     script:
     """
     n_sites=\$(grep -c "^>" ${meme_fasta} || true)
     if [ "\$n_sites" -lt ${params.dmr_motif_min_sites} ]; then
-        echo "Skipped motif discovery for ${sample_a} vs ${sample_b} (${modification}): only \$n_sites DMR site sequence(s), need >= ${params.dmr_motif_min_sites} (--dmr_motif_min_sites)."
+        echo "Skipped motif discovery for ${sample_a} vs ${sample_b} (${modification}, ${coverage_mode}): only \$n_sites DMR site sequence(s), need >= ${params.dmr_motif_min_sites} (--dmr_motif_min_sites)."
     else
         detect_motifs.py \
             --fasta ${meme_fasta} \
-            --output ${sample_a}_vs_${sample_b}_${modification}_motifs.tsv \
+            --output ${sample_a}_vs_${sample_b}_${modification}_${coverage_mode}_motifs.tsv \
             --minw ${params.dmr_motif_minw} \
             --maxw ${params.dmr_motif_maxw}
-        n_lines=\$(wc -l < ${sample_a}_vs_${sample_b}_${modification}_motifs.tsv)
+        n_lines=\$(wc -l < ${sample_a}_vs_${sample_b}_${modification}_${coverage_mode}_motifs.tsv)
         if [ "\$n_lines" -le 1 ]; then
-            rm -f ${sample_a}_vs_${sample_b}_${modification}_motifs.tsv
+            rm -f ${sample_a}_vs_${sample_b}_${modification}_${coverage_mode}_motifs.tsv
         fi
     fi
     """
     stub:
     """
-    touch ${sample_a}_vs_${sample_b}_${modification}_motifs.tsv
+    touch ${sample_a}_vs_${sample_b}_${modification}_${coverage_mode}_motifs.tsv
     """
 }
 

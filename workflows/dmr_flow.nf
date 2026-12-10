@@ -128,17 +128,22 @@ workflow DMR_FLOW {
             gff3_ch = Channel.value(file(params.gff3, checkIfExists: true))
             annotated_ch = annotate_dmr(dmr_filtered_ch.combine(fasta_ch).combine(gff3_ch)).annotated
 
-            // de novo motif discovery (streme) is off by default -- it's an exploratory,
-            // slow step, and streme has repeatedly been found to distort/truncate the real
-            // motif (it has to blindly infer both width and alignment, with no notion that
-            // these sequences are already centered on the known real modified base) --
-            // see TODO_dmr_reimplementation.md. Only makes sense on the "valid" (more
-            // sensitive) site set when enabled; running it on "strict" too would just waste
-            // a slow step on largely-overlapping data for no extra information.
+            // de novo motif discovery is off by default -- it's an exploratory step, and see
+            // TODO_dmr_reimplementation.md for why streme was replaced by detect_motifs.py.
+            //
+            // It runs on BOTH coverage modes when enabled. It used to be restricted to
+            // "valid" on the grounds that "strict" is a subset carrying no extra information,
+            // but that is wrong in the one way that matters here: the motif table's
+            // pct_total is a purity measure, and on "valid" it is diluted by false-positive
+            // calls that "strict" removes. Measured on an isogenic WT/dam-dcm/WGA set, the
+            // GATC share of 6mA DMR sites reads 94.6% on valid and 99.5% on strict -- the
+            // 5% gap being neighbour-effect calls a few bp from a Dcm site, not a second
+            // motif. Reporting both tells you how much of the site list is motif-explained
+            // under each definition of coverage, which is exactly the question pct_total is
+            // there to answer.
             if (params.dmr_discover_motifs) {
                 motif_input_ch = annotated_ch
-                    .filter { sample_a, sample_b, modification, venn_label, coverage_mode, annotated_tsv, meme_fasta -> coverage_mode == "valid" }
-                    .map { sample_a, sample_b, modification, venn_label, coverage_mode, annotated_tsv, meme_fasta -> tuple(sample_a, sample_b, modification, meme_fasta) }
+                    .map { sample_a, sample_b, modification, venn_label, coverage_mode, annotated_tsv, meme_fasta -> tuple(sample_a, sample_b, modification, coverage_mode, meme_fasta) }
 
                 discover_motifs(motif_input_ch)
             }
